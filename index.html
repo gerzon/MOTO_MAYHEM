@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="MOTO MAYHEM: ROAD WARRIORS — Offline 2D top-down arcade motorcycle racing & combat.">
+  <title>MOTO MAYHEM: ROAD WARRIORS</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b1020'/%3E%3Cpath d='M10 44 L22 22 L44 22 L54 44 Z' fill='%23ffd400'/%3E%3Ccircle cx='19' cy='45' r='9' fill='%23ff2e4c' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='47' cy='45' r='9' fill='%23ff2e4c' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="viewport-wrap">
+    <div id="stage">
+      <!-- Main game canvas (attract mode, races, results backdrop) -->
+      <canvas id="game-canvas" width="960" height="640"></canvas>
+
+      <!-- ============================================================
+           1. MAIN MENU
+           ============================================================ -->
+      <section id="screen-main" class="screen active" data-screen="main">
+        <div class="menu-scrim"></div>
+        <div class="main-layout">
+          <div class="brand-block">
+            <div class="brand-kicker">HIGH-OCTANE OFFLINE ARCADE</div>
+            <h1 class="brand-title"><span>MOTO</span> <em>MAYHEM</em></h1>
+            <div class="brand-ribbon">ROAD WARRIORS</div>
+            <p class="brand-tagline">Six riders. Brutal machines. Zero rules.</p>
+          </div>
+
+          <div class="main-menu-col">
+            <button id="btn-resume-champ" class="btn btn-champ hidden">CONTINUE CHAMPIONSHIP</button>
+            <button id="btn-quick-race" class="btn btn-primary btn-xl">
+              <span class="btn-main">QUICK RACE</span>
+              <span class="btn-sub">3-lap street brawl against 3–5 AI rivals</span>
+            </button>
+            <button id="btn-championship" class="btn btn-secondary btn-xl">
+              <span class="btn-main">CHAMPIONSHIP</span>
+              <span class="btn-sub">3 tracks &bull; points standings &bull; one champion</span>
+            </button>
+            <div class="btn-row">
+              <button id="btn-high-scores" class="btn btn-ghost">HIGH SCORES</button>
+              <button id="btn-settings" class="btn btn-ghost">SETTINGS</button>
+            </div>
+            <div class="btn-row">
+              <button id="btn-open-howto" class="btn btn-ghost btn-small">HOW TO PLAY</button>
+              <button id="btn-browse-riders" class="btn btn-ghost btn-small">RIDER GARAGE</button>
+            </div>
+          </div>
+
+          <div class="career-strip">
+            <div class="career-stat"><span class="cs-val" id="menu-high-score">0</span><span class="cs-lbl">HIGH SCORE</span></div>
+            <div class="career-stat"><span class="cs-val" id="menu-races">0</span><span class="cs-lbl">RACES</span></div>
+            <div class="career-stat"><span class="cs-val" id="menu-wins">0</span><span class="cs-lbl">VICTORIES</span></div>
+            <div class="career-stat"><span class="cs-val" id="menu-titles">0</span><span class="cs-lbl">TITLES</span></div>
+          </div>
+        </div>
+        <div class="menu-footer">Keyboard: Arrows / WASD &bull; X Attack/Item &bull; C Special &bull; Shift Nitro &bull; P Pause &bull; M Mute &nbsp;|&nbsp; 100% Original Canvas Art &amp; Web Audio</div>
+      </section>
+
+      <!-- ============================================================
+           2. CHARACTER SELECTION
+           ============================================================ -->
+      <section id="screen-char-select" class="screen panel-screen" data-screen="charSelect">
+        <header class="screen-header">
+          <button id="btn-char-back" class="btn btn-back">&larr; BACK</button>
+          <div class="header-titles">
+            <h2>CHOOSE YOUR WARRIOR</h2>
+            <span id="char-mode-label" class="mode-pill">QUICK RACE</span>
+          </div>
+          <div class="header-spacer"></div>
+        </header>
+
+        <div class="char-grid">
+          <!-- Left: portrait & bio -->
+          <div class="char-card-left panel-box">
+            <div class="portrait-frame">
+              <canvas id="char-portrait-canvas" width="200" height="200"></canvas>
+              <div id="char-index-badge" class="portrait-index">1 / 6</div>
+            </div>
+            <h3 id="char-name" class="char-name">ROCKY</h3>
+            <div id="char-title" class="char-title">The Speedster</div>
+            <p id="char-bio" class="char-bio"></p>
+          </div>
+
+          <!-- Middle: side-view bike showcase + stats -->
+          <div class="char-card-mid">
+            <div class="showcase-wrap panel-box">
+              <canvas id="char-showcase-canvas" width="400" height="222"></canvas>
+              <div class="showcase-nav">
+                <button id="btn-char-prev" class="btn btn-mini" aria-label="Previous rider">&#9664;</button>
+                <span class="showcase-caption">CUSTOM FACTORY BIKE</span>
+                <button id="btn-char-next" class="btn btn-mini" aria-label="Next rider">&#9654;</button>
+              </div>
+              <button id="btn-rev-engine" class="btn btn-rev">REV ENGINE</button>
+            </div>
+            <div class="stats-panel panel-box">
+              <div class="stat-row">
+                <span class="stat-label">SPEED</span>
+                <div class="stat-track"><div id="stat-speed" class="stat-fill"></div></div>
+                <span class="stat-num" id="stat-val-speed">10</span>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">ACCEL</span>
+                <div class="stat-track"><div id="stat-acceleration" class="stat-fill"></div></div>
+                <span class="stat-num" id="stat-val-acceleration">6</span>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">HANDLING</span>
+                <div class="stat-track"><div id="stat-handling" class="stat-fill"></div></div>
+                <span class="stat-num" id="stat-val-handling">6</span>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">ARMOR</span>
+                <div class="stat-track"><div id="stat-durability" class="stat-fill"></div></div>
+                <span class="stat-num" id="stat-val-durability">6</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: ability + 6-rider roster -->
+          <div class="char-card-right">
+            <div class="ability-box panel-box">
+              <div class="ability-head">
+                <canvas id="char-special-canvas" width="52" height="52"></canvas>
+                <div>
+                  <div class="ability-kicker">SPECIAL ABILITY [C]</div>
+                  <div id="char-ability-name" class="ability-name">Turbo Burst</div>
+                </div>
+                <span id="char-ability-cd" class="ability-cd">13s</span>
+              </div>
+              <p id="char-ability-desc" class="ability-desc"></p>
+              <div class="passive-line"><strong>PASSIVE:</strong> <span id="char-passive"></span></div>
+            </div>
+
+            <div id="char-roster" class="char-roster"></div>
+          </div>
+        </div>
+
+        <footer class="screen-footer">
+          <span class="footer-tip">Tip: Click a rider card to preview, or use &larr; &rarr; keys. Press Enter to confirm.</span>
+          <button id="btn-char-confirm" class="btn btn-primary btn-confirm">CONFIRM RIDER &rsaquo;</button>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           3. TRACK SELECTION
+           ============================================================ -->
+      <section id="screen-track-select" class="screen panel-screen" data-screen="trackSelect">
+        <header class="screen-header">
+          <button id="btn-track-back" class="btn btn-back">&larr; BACK</button>
+          <div class="header-titles">
+            <h2>SELECT CIRCUIT</h2>
+            <span class="mode-pill">3 LAPS &bull; 4-LANE MAYHEM</span>
+          </div>
+          <div class="header-spacer"></div>
+        </header>
+
+        <div class="track-grid">
+          <div class="track-left">
+            <div id="track-cards" class="track-cards"></div>
+
+            <div class="track-options panel-box">
+              <div class="opt-line">
+                <span class="opt-label">AI RIVALS</span>
+                <div id="ai-count-group" class="seg-group">
+                  <button class="seg-btn" data-ai-count="3">3</button>
+                  <button class="seg-btn" data-ai-count="4">4</button>
+                  <button class="seg-btn" data-ai-count="5">5</button>
+                </div>
+              </div>
+              <div class="opt-line">
+                <span class="opt-label">DIFFICULTY</span>
+                <div id="difficulty-group" class="seg-group">
+                  <button class="seg-btn" data-difficulty="rookie">ROOKIE</button>
+                  <button class="seg-btn" data-difficulty="pro">PRO</button>
+                  <button class="seg-btn" data-difficulty="legend">LEGEND</button>
+                </div>
+              </div>
+              <div class="selected-rider-line">Rider: <strong id="track-rider-name">ROCKY</strong> &bull; Special: <span id="track-rider-special">Turbo Burst</span></div>
+            </div>
+          </div>
+
+          <div class="track-right panel-box">
+            <div class="track-preview-frame">
+              <canvas id="track-preview-canvas" width="480" height="286"></canvas>
+              <div id="track-detail-diff" class="track-diff-badge">INTERMEDIATE</div>
+            </div>
+            <h3 id="track-detail-name" class="track-detail-name">CITY CIRCUIT</h3>
+            <p id="track-detail-desc" class="track-detail-desc"></p>
+            <div id="track-hazards" class="hazard-pills"></div>
+            <button id="btn-track-confirm" class="btn btn-primary btn-start-race">START RACE!</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           CHAMPIONSHIP HUB
+           ============================================================ -->
+      <section id="screen-championship" class="screen panel-screen" data-screen="championship">
+        <header class="screen-header">
+          <button id="btn-champ-back" class="btn btn-back">&larr; MENU</button>
+          <div class="header-titles">
+            <h2>ROAD WARRIORS CHAMPIONSHIP</h2>
+            <span id="champ-status-pill" class="mode-pill">3 ROUNDS &bull; 6 RIDERS</span>
+          </div>
+          <button id="btn-champ-restart" class="btn btn-ghost btn-small">NEW CHAMPIONSHIP</button>
+        </header>
+
+        <div class="champ-body">
+          <div class="champ-left panel-box">
+            <div class="champ-rider-head">
+              <canvas id="champ-player-portrait" width="64" height="64"></canvas>
+              <div>
+                <div class="champ-rider-lbl">YOUR CONTENDER</div>
+                <div id="champ-player-name" class="champ-rider-name">ROCKY</div>
+              </div>
+            </div>
+            <div id="champ-rounds" class="champ-rounds"></div>
+            <div class="points-legend">POINTS &nbsp; 1st:25 &bull; 2nd:18 &bull; 3rd:15 &bull; 4th:12 &bull; 5th:10 &bull; 6th:8<br><span>Tie-break: most race wins, then lowest total time.</span></div>
+          </div>
+
+          <div class="champ-right panel-box">
+            <h3 class="champ-standings-title" id="champ-table-title">CHAMPIONSHIP STANDINGS</h3>
+            <table class="data-table champ-table">
+              <thead>
+                <tr><th>#</th><th>RIDER</th><th>R1</th><th>R2</th><th>R3</th><th>PTS</th></tr>
+              </thead>
+              <tbody id="champ-standings-body"></tbody>
+            </table>
+            <div id="champ-champion-banner" class="champ-champion-banner hidden"></div>
+            <button id="btn-champ-race" class="btn btn-primary btn-start-race">START ROUND 1</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           4. RACE HUD (non-modal overlay during racing)
+           ============================================================ -->
+      <div id="race-hud" class="race-hud hidden">
+        <!-- Top-left: position + lap -->
+        <div class="hud-topleft">
+          <div class="pos-box">
+            <span id="hud-position" class="pos-big">6th</span>
+            <span id="hud-position-total" class="pos-total">/ 6</span>
+          </div>
+          <div class="lap-box">LAP <strong id="hud-lap-current">1</strong> <span id="hud-lap-total" class="lap-total">/ 3</span></div>
+          <div class="track-mini-row"><span id="hud-track-name">CITY CIRCUIT</span> <span id="hud-mode-tag" class="hud-mode-tag">QUICK</span></div>
+        </div>
+
+        <!-- Top-center: timer + score -->
+        <div class="hud-topcenter">
+          <div id="hud-time" class="hud-time">00:00.00</div>
+          <div class="hud-score-row">SCORE <strong id="hud-score">0</strong></div>
+        </div>
+
+        <!-- Top-right: minimap + buttons -->
+        <div class="hud-topright">
+          <div class="hud-btn-row">
+            <button id="btn-hud-mute" class="hud-btn" title="Mute (M)">SFX ON</button>
+            <button id="btn-hud-pause" class="hud-btn hud-pause-btn" data-input="pause" title="Pause (P)">PAUSE</button>
+          </div>
+          <div class="minimap-wrap">
+            <canvas id="minimap-canvas" width="152" height="120"></canvas>
+          </div>
+        </div>
+
+        <!-- Bottom-center-left: HP & Nitro meters -->
+        <div class="hud-meters">
+          <div class="meter-row">
+            <span class="meter-tag">HP</span>
+            <div class="meter-bar hp-bar"><div id="hud-hp-fill" class="meter-fill"></div></div>
+            <span id="hud-hp-text" class="meter-val">135</span>
+          </div>
+          <div class="meter-row">
+            <span class="meter-tag nitro-tag">N2O</span>
+            <div class="meter-bar nitro-bar"><div id="hud-nitro-fill" class="meter-fill"></div></div>
+            <span class="meter-val"><span id="hud-speed">0</span><small>km/h</small></span>
+          </div>
+        </div>
+
+        <!-- Bottom-center: item slot -->
+        <div class="hud-slot item-slot">
+          <div class="slot-key">X</div>
+          <canvas id="hud-item-icon" width="52" height="52"></canvas>
+          <div class="slot-text">
+            <div id="hud-item-name" class="slot-name">ROAD STRIKE</div>
+            <div id="hud-attack-hint" class="slot-sub">Press X to strike</div>
+          </div>
+        </div>
+
+        <!-- Bottom-center-right: special slot -->
+        <div class="hud-slot special-slot">
+          <div class="slot-key key-c">C</div>
+          <canvas id="hud-special-icon" width="44" height="44"></canvas>
+          <div class="slot-text">
+            <div class="slot-cd-bar"><div id="hud-special-fill" class="slot-cd-fill"></div></div>
+            <div id="hud-special-label" class="slot-name ready">READY [C]</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Touch controls (multi-touch pointer events via data-input) -->
+      <div id="touch-controls" aria-hidden="true">
+        <div class="tc-cluster-left">
+          <button class="tc-btn tc-steer" data-input="left" aria-label="Steer left">&#9664;</button>
+          <button class="tc-btn tc-steer" data-input="right" aria-label="Steer right">&#9654;</button>
+        </div>
+        <div class="tc-cluster-right">
+          <div class="tc-row">
+            <button class="tc-btn tc-special" data-input="special" aria-label="Special ability">SP</button>
+            <button class="tc-btn tc-acc" data-input="accelerate" aria-label="Accelerate">GAS</button>
+          </div>
+          <div class="tc-row">
+            <button class="tc-btn tc-nitro" data-input="nitro" aria-label="Nitro">N2O</button>
+            <button class="tc-btn tc-brake" data-input="brake" aria-label="Brake">BRK</button>
+            <button class="tc-btn tc-attack" data-input="attack" aria-label="Attack">ATK</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           5. PAUSE SCREEN
+           ============================================================ -->
+      <section id="screen-pause" class="screen overlay-screen" data-screen="pause">
+        <div class="modal-card pause-card">
+          <div class="pause-kicker">RACE SUSPENDED</div>
+          <h2 class="pause-title">PAUSED</h2>
+          <div id="pause-subinfo" class="pause-subinfo">CITY CIRCUIT &bull; LAP 1 / 3</div>
+          <div class="pause-buttons">
+            <button id="btn-resume" class="btn btn-primary btn-xl"><span class="btn-main">RESUME RACE</span></button>
+            <button id="btn-restart" class="btn btn-secondary">RESTART RACE</button>
+            <div class="btn-row">
+              <button id="btn-pause-mute" class="btn btn-ghost btn-small">SOUND: ON</button>
+              <button id="btn-pause-touch" class="btn btn-ghost btn-small">TOUCH: AUTO</button>
+            </div>
+            <button id="btn-quit" class="btn btn-danger">QUIT TO MAIN MENU</button>
+          </div>
+          <div class="pause-hint">Press P or Esc to resume</div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           6. RACE RESULTS SCREEN
+           ============================================================ -->
+      <section id="screen-results" class="screen panel-screen" data-screen="results">
+        <div class="results-header">
+          <div>
+            <h2 id="res-headline" class="res-headline">VICTORY!</h2>
+            <div id="res-subhead" class="res-subhead">CITY CIRCUIT &bull; Quick Race</div>
+          </div>
+          <div class="res-score-badge">
+            <span class="res-score-lbl">RACE SCORE</span>
+            <span id="res-total-score-top" class="res-score-top">0</span>
+            <span id="res-new-record" class="new-record-badge hidden">NEW RECORD!</span>
+          </div>
+        </div>
+
+        <div class="results-grid">
+          <div class="panel-box res-standings-box">
+            <h3 class="box-title">FINAL STANDINGS</h3>
+            <table class="data-table">
+              <thead>
+                <tr><th>POS</th><th>RIDER</th><th>TIME</th><th id="res-th-last">PTS</th></tr>
+              </thead>
+              <tbody id="res-standings-body"></tbody>
+            </table>
+          </div>
+
+          <div class="panel-box res-score-box">
+            <h3 class="box-title">SCORE BREAKDOWN</h3>
+            <div class="score-lines">
+              <div class="score-line"><span>Finishing position</span><strong id="res-pts-position">0</strong></div>
+              <div class="score-line"><span>Laps completed</span><strong id="res-pts-laps">0</strong></div>
+              <div class="score-line"><span>Power-ups collected</span><strong id="res-pts-powerups">0</strong></div>
+              <div class="score-line"><span>Combat &amp; takedowns</span><strong id="res-pts-combat">0</strong></div>
+              <div class="score-line"><span>Near-miss &amp; overtakes</span><strong id="res-pts-skill">0</strong></div>
+              <div class="score-line clean-line"><span id="res-clean-label">Clean race bonus</span><strong id="res-pts-clean">+1500</strong></div>
+            </div>
+            <div class="score-total-row"><span>TOTAL</span><strong id="res-total-score">0</strong></div>
+            <div id="res-career-stats" class="res-career-stats"></div>
+            <div id="res-champ-box" class="res-champ-box hidden"></div>
+          </div>
+        </div>
+
+        <footer class="results-footer">
+          <button id="btn-res-menu" class="btn btn-ghost">MAIN MENU</button>
+          <button id="btn-res-change-char" class="btn btn-ghost">CHANGE RIDER</button>
+          <button id="btn-res-new-race" class="btn btn-secondary">CHANGE TRACK</button>
+          <button id="btn-res-continue" class="btn btn-primary">RACE AGAIN</button>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           HIGH SCORES SCREEN
+           ============================================================ -->
+      <section id="screen-high-scores" class="screen panel-screen" data-screen="highScores">
+        <header class="screen-header">
+          <button id="btn-hs-back" class="btn btn-back">&larr; BACK</button>
+          <div class="header-titles"><h2>HIGH SCORES &amp; RECORDS</h2><span class="mode-pill">LOCALSTORAGE SAVE</span></div>
+          <button id="btn-hs-reset" class="btn btn-danger-outline btn-small">RESET RECORDS</button>
+        </header>
+
+        <div class="hs-stats-row">
+          <div class="hs-stat-card"><span class="hs-stat-val" id="hs-high-score">0</span><span class="hs-stat-lbl">HIGH SCORE</span></div>
+          <div class="hs-stat-card"><span class="hs-stat-val" id="hs-total-races">0</span><span class="hs-stat-lbl">TOTAL RACES</span></div>
+          <div class="hs-stat-card"><span class="hs-stat-val" id="hs-total-wins">0</span><span class="hs-stat-lbl">VICTORIES</span></div>
+          <div class="hs-stat-card"><span class="hs-stat-val" id="hs-win-rate">0%</span><span class="hs-stat-lbl">WIN RATE</span></div>
+        </div>
+
+        <div class="hs-body">
+          <div class="panel-box hs-table-box">
+            <h3 class="box-title">TOP 10 RIDER SCORES</h3>
+            <table class="data-table hs-table">
+              <thead>
+                <tr><th>#</th><th>SCORE</th><th>RIDER</th><th>TRACK</th><th>POS</th><th>TIME</th></tr>
+              </thead>
+              <tbody id="hs-table-body"></tbody>
+            </table>
+          </div>
+
+          <div class="panel-box champ-records-box">
+            <h3 class="box-title">CHAMPIONSHIP RECORDS</h3>
+            <div class="cr-row"><span>Championships Played</span><strong id="hs-champ-played">0</strong></div>
+            <div class="cr-row"><span>Titles Won (You)</span><strong id="hs-champ-titles">0</strong></div>
+            <div class="cr-row"><span>Best Points Haul</span><strong id="hs-champ-best">0</strong></div>
+            <div class="cr-row"><span>Last Champion</span><strong id="hs-champ-last">—</strong></div>
+            <h4 class="cr-sub">Recent Finals</h4>
+            <div id="hs-champ-history" class="champ-history"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SETTINGS SCREEN
+           ============================================================ -->
+      <section id="screen-settings" class="screen panel-screen" data-screen="settings">
+        <header class="screen-header">
+          <button id="btn-settings-back" class="btn btn-back">&larr; BACK</button>
+          <div class="header-titles"><h2>SETTINGS</h2><span class="mode-pill">AUTO-SAVED</span></div>
+          <div class="header-spacer"></div>
+        </header>
+
+        <div class="settings-grid">
+          <div class="panel-box settings-left">
+            <div class="set-row">
+              <div class="set-info"><strong>SOUND</strong><span>Engine synth &amp; arcade effects</span></div>
+              <button id="set-mute" class="btn btn-toggle">SOUND ON</button>
+            </div>
+            <div class="set-row">
+              <div class="set-info"><strong>VOLUME</strong><span>Master volume level</span></div>
+              <div class="vol-wrap">
+                <input type="range" id="set-volume" min="0" max="100" step="5" value="70">
+                <span id="set-volume-label">70%</span>
+              </div>
+            </div>
+            <div class="set-row">
+              <div class="set-info"><strong>DEFAULT DIFFICULTY</strong><span>AI pace &amp; aggression</span></div>
+              <div id="set-difficulty-group" class="seg-group">
+                <button class="seg-btn" data-set-diff="rookie">ROOKIE</button>
+                <button class="seg-btn" data-set-diff="pro">PRO</button>
+                <button class="seg-btn" data-set-diff="legend">LEGEND</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <div class="set-info"><strong>DEFAULT AI COUNT</strong><span>Rivals in Quick Race</span></div>
+              <div id="set-ai-group" class="seg-group">
+                <button class="seg-btn" data-set-ai="3">3</button>
+                <button class="seg-btn" data-set-ai="4">4</button>
+                <button class="seg-btn" data-set-ai="5">5</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <div class="set-info"><strong>TOUCH CONTROLS</strong><span>On-screen multi-touch pad</span></div>
+              <div id="set-touch-group" class="seg-group">
+                <button class="seg-btn" data-set-touch="auto">AUTO</button>
+                <button class="seg-btn" data-set-touch="on">ON</button>
+                <button class="seg-btn" data-set-touch="off">OFF</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <div class="set-info"><strong>SCREEN SHAKE</strong><span>Impact camera shake</span></div>
+              <button id="set-shake" class="btn btn-toggle">ON</button>
+            </div>
+            <div class="set-row reset-row">
+              <div class="set-info"><strong>RESET ALL DATA</strong><span>Wipes scores, records &amp; settings</span></div>
+              <button id="btn-settings-reset" class="btn btn-danger-outline">RESET ALL</button>
+            </div>
+          </div>
+
+          <div class="panel-box settings-right">
+            <h3 class="box-title">CONTROLS &amp; QUICK GUIDE</h3>
+            <div class="controls-list">
+              <div class="ctrl-line"><kbd>&larr;</kbd><kbd>&rarr;</kbd> / <kbd>A</kbd><kbd>D</kbd><span>Steer left / right</span></div>
+              <div class="ctrl-line"><kbd>&uarr;</kbd> / <kbd>W</kbd><span>Accelerate (throttle)</span></div>
+              <div class="ctrl-line"><kbd>&darr;</kbd> / <kbd>S</kbd><span>Brake</span></div>
+              <div class="ctrl-line"><kbd>SHIFT</kbd><span>Nitro boost (uses N2O bar)</span></div>
+              <div class="ctrl-line"><kbd>X</kbd><span>Use held item / Road Strike melee</span></div>
+              <div class="ctrl-line"><kbd>C</kbd><span>Character Special Ability</span></div>
+              <div class="ctrl-line"><kbd>P</kbd> / <kbd>ESC</kbd><span>Pause / Resume</span></div>
+              <div class="ctrl-line"><kbd>M</kbd><span>Mute / Unmute audio</span></div>
+            </div>
+            <div class="guide-note">
+              <p><strong>Touch:</strong> Multi-touch buttons appear automatically on touch screens (or force ON above). Hold GAS + steer with multiple fingers!</p>
+              <p><strong>Combat:</strong> Drive over hex pickups to grab Nitro, Shield, Rocket or Oil Trap. You can hold <strong>one</strong> item at a time. X with an empty slot swings a melee Road Strike.</p>
+              <p><strong>Survive:</strong> Watch your HP bar — at zero HP your bike is wrecked and eliminated. Clean races (zero crashes) earn +1500 bonus!</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Global persistent corner mute button (menus) -->
+      <button id="btn-global-mute" class="global-mute-btn" title="Mute / Unmute (M)">SFX ON</button>
+
+      <!-- How To Play modal -->
+      <div id="modal-howto" class="modal-overlay hidden">
+        <div class="modal-card howto-card">
+          <h2>HOW TO PLAY</h2>
+          <div class="howto-cols">
+            <div>
+              <h4>DRIVING &amp; COMBAT</h4>
+              <p><kbd>&uarr;</kbd>/<kbd>W</kbd> gas &bull; <kbd>&darr;</kbd>/<kbd>S</kbd> brake &bull; <kbd>&larr;&rarr;</kbd>/<kbd>A D</kbd> steer</p>
+              <p><kbd>SHIFT</kbd> Nitro surge (refills slowly, +8 per near miss)</p>
+              <p><kbd>X</kbd> Use held item — or melee <strong>Road Strike</strong> beside a rival when holding nothing</p>
+              <p><kbd>C</kbd> Unleash your rider's <strong>Special Ability</strong> (watch cooldown bar)</p>
+            </div>
+            <div>
+              <h4>POWER-UPS (max 1 held)</h4>
+              <p><b style="color:#00d9ff">NITRO</b> — Instant speed kick + 60% N2O meter</p>
+              <p><b style="color:#38bdf8">SHIELD</b> — 6s of total damage immunity</p>
+              <p><b style="color:#ff2e4c">ROCKET</b> — Homing missile: damages &amp; slows a rival</p>
+              <p><b style="color:#fbbf24">OIL TRAP</b> — Drop a slick that spins out chasers</p>
+            </div>
+          </div>
+          <p class="howto-tips"><strong>Rules:</strong> 3 laps, start from last on the grid and fight to 1st. Barriers, traffic, boulders and fire cost HP and speed; at 0 HP you are <strong>eliminated (DNF)</strong>. Finishing position, laps, pickups, hits and clean (crash-free) driving all build your score!</p>
+          <button id="btn-howto-close" class="btn btn-primary">GOT IT!</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Classic scripts in dependency order: works via file:// and http:// offline -->
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/characters.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/obstacles.js"></script>
+  <script src="js/track.js"></script>
+  <script src="js/powerups.js"></script>
+  <script src="js/combat.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/opponents.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
